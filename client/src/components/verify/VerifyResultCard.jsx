@@ -6,14 +6,14 @@ import { ShieldCheck, AlertTriangle, ShieldAlert, Copy, Check, RotateCcw } from 
  * Result card displaying verification status (valid, revoked, not_found) and certificate details.
  */
 export default function VerifyResultCard({ result, onReset }) {
-  const [copied, setCopied] = useState(false);
+  const [copiedField, setCopiedField] = useState(null);
   const { status, message, certificate, computedHash } = result || {};
 
-  const handleCopyHash = (hash) => {
+  const handleCopyHash = (hash, field) => {
     if (!hash) return;
     navigator.clipboard.writeText(hash);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
   };
 
   const formatDate = (dateStr) => {
@@ -117,48 +117,95 @@ export default function VerifyResultCard({ result, onReset }) {
             <p className="font-mono-tech text-[11px] text-slate-500 uppercase tracking-wider">Issued Date</p>
             <p className="text-sm text-slate-200">{formatDate(certificate.issuedAt)}</p>
           </div>
-
-          {certificate.fileHash && (
-            <div className="sm:col-span-2 pt-2 border-t border-white/5">
-              <p className="font-mono-tech text-[11px] text-slate-500 uppercase tracking-wider mb-1">
-                SHA-256 Fingerprint
-              </p>
-              <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-black/40 border border-white/5">
-                <span className="font-mono-tech text-xs text-slate-400 truncate">
-                  {certificate.fileHash}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleCopyHash(certificate.fileHash)}
-                  className="flex items-center gap-1 text-[11px] font-mono-tech text-indigo-300 hover:text-indigo-200 shrink-0 px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
-      {/* Computed Hash for not_found */}
-      {isNotFound && computedHash && (
-        <div className="p-4 rounded-xl bg-slate-900/50 border border-white/5 space-y-2">
-          <p className="font-mono-tech text-[11px] text-slate-400 uppercase tracking-wider">
-            Computed File Hash (Unregistered)
-          </p>
-          <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-black/40 border border-white/5">
-            <span className="font-mono-tech text-xs text-rose-300/80 truncate">
-              {computedHash}
-            </span>
-            <button
-              type="button"
-              onClick={() => handleCopyHash(computedHash)}
-              className="flex items-center gap-1 text-[11px] font-mono-tech text-indigo-300 hover:text-indigo-200 shrink-0 px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
-            </button>
+      {/* SHA-256 Fingerprint Comparison Block */}
+      {(computedHash || certificate?.fileHash) && (
+        <div className="p-4 rounded-xl bg-slate-900/50 border border-white/5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-mono-tech text-[11px] text-slate-400 uppercase tracking-wider">
+              SHA-256 Fingerprint Comparison
+            </p>
+            {computedHash && certificate?.fileHash ? (
+              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-emerald-400">
+                {computedHash === certificate.fileHash ? 'Exact Match' : 'Mismatch'}
+              </span>
+            ) : computedHash && isNotFound ? (
+              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-rose-400">
+                No Registry Match
+              </span>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* Uploaded File Hash */}
+            <div className="space-y-1">
+              <p className="font-mono-tech text-[10px] text-slate-500 uppercase tracking-wider">
+                Uploaded File Hash
+              </p>
+              {computedHash ? (
+                <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-black/40 border border-white/5">
+                  <span
+                    className={`font-mono-tech text-xs truncate ${
+                      isNotFound ? 'text-rose-300/80' : 'text-slate-300'
+                    }`}
+                  >
+                    {computedHash}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyHash(computedHash, 'uploaded')}
+                    className="flex items-center gap-1 text-[11px] font-mono-tech text-indigo-300 hover:text-indigo-200 shrink-0 px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors"
+                  >
+                    {copiedField === 'uploaded' ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                    <span>{copiedField === 'uploaded' ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="p-2 rounded-lg bg-black/25 border border-white/5">
+                  <span className="font-mono-tech text-xs text-slate-500">
+                    Not provided (verified by ID)
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Registry Hash */}
+            <div className="space-y-1">
+              <p className="font-mono-tech text-[10px] text-slate-500 uppercase tracking-wider">
+                Registry Hash
+              </p>
+              {certificate?.fileHash ? (
+                <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-black/40 border border-white/5">
+                  <span className="font-mono-tech text-xs text-slate-300 truncate">
+                    {certificate.fileHash}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyHash(certificate.fileHash, 'registry')}
+                    className="flex items-center gap-1 text-[11px] font-mono-tech text-indigo-300 hover:text-indigo-200 shrink-0 px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors"
+                  >
+                    {copiedField === 'registry' ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                    <span>{copiedField === 'registry' ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="p-2 rounded-lg bg-black/25 border border-white/5">
+                  <span className="font-mono-tech text-xs text-rose-300/70">
+                    Not found in registry
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

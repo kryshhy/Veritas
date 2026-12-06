@@ -1,4 +1,5 @@
 import { ZodError } from 'zod';
+import multer from 'multer';
 
 /**
  * Central error handling middleware.
@@ -14,6 +15,26 @@ export const errorHandler = (err, req, res, next) => {
         path: e.path.join('.'),
         message: e.message
       }))
+    });
+  }
+
+  // Handle Multer upload errors (e.g. oversized > 5MB files) with clear 400 status
+  if (err instanceof multer.MulterError || err.name === 'MulterError') {
+    const message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'File exceeds the 5 MB maximum upload limit.'
+        : err.message || 'Invalid file upload.';
+    return res.status(400).json({
+      status: 'error',
+      message
+    });
+  }
+
+  // Handle MongoDB duplicate key errors cleanly
+  if (err.code === 11000) {
+    return res.status(409).json({
+      status: 'error',
+      message: 'This certificate was already issued.'
     });
   }
 

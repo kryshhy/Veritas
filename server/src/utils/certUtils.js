@@ -7,7 +7,7 @@ export const isPdfBuffer = (buffer) => {
   if (!buffer || !Buffer.isBuffer(buffer) || buffer.length < 4) {
     return false;
   }
-  return buffer.subarray(0, 4).toString('utf-8') === '%PDF';
+  return buffer.subarray(0, 4).toString('ascii') === '%PDF';
 };
 
 /**
