@@ -28,7 +28,7 @@ Veritas is a zero-file-storage cryptographic registry for issuing, managing, and
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
 │                           CLIENT (React + Vite)                            │
-│  Landing (/)   •   Verify (/verify)   •   Dashboard (/dashboard)   •   Contact  │
+│  Landing (/)  •  Verify (/verify)  •  Dashboard (/dashboard)  •  Contact   │
 └───────────────────────────────┬──────────────────────────┬─────────────────┘
                                 │ HTTPS / REST (JWT)       │ Multipart / JSON
                                 ▼                          ▼
