@@ -52,7 +52,7 @@ Veritas is a zero-file-storage cryptographic registry for issuing, managing, and
 ┌────────────────────────────────────────────────────────────────────────────┐
 │                            MONGODB (Mongoose)                              │
 │   Issuers Collection (hashed creds)  •  Certificates (certId, fileHash,    │
-│                                         metadata, status, issuedAt)        │
+│   VerificationLog (audit & counts)      metadata, status, issuedAt)        │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -89,21 +89,22 @@ Veritas is a zero-file-storage cryptographic registry for issuing, managing, and
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/login` | Public | Authenticate issuer and return JWT |
-| `GET` | `/api/auth/me` | Protected | Fetch currently authenticated issuer profile |
 
-### Certificates (Issuer Portal)
+### Certificates & Dashboard (Issuer Portal)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/certificates` | Protected | List all issued certificates & dashboard stats |
+| `GET` | `/api/certificates` | Protected | List issuer's certificates with optional `?search=` filter |
 | `POST` | `/api/certificates` | Protected | Issue a certificate from an uploaded PDF (in-memory hash) |
 | `POST` | `/api/certificates/generate` | Protected | Generate an A4 Printable Classic PDF in memory, hash, store, and return Base64 PDF + QR |
 | `PATCH` | `/api/certificates/:id/revoke` | Protected | Revoke an existing certificate |
+| `GET` | `/api/stats` | Protected | Fetch dashboard totals (issued, valid, revoked, total verifications) |
 
-### Public Verification
+### Public Verification & System
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/verify/file` | Public | Hash an uploaded PDF in memory and verify against the registry |
 | `GET` | `/api/verify/:certId` | Public | Verify a certificate by its `CERT-XXXXXX` ID (supports QR deep-links) |
+| `GET` | `/api/health` | Public | Health check endpoint for deployment monitoring |
 
 ---
 
@@ -135,12 +136,13 @@ Veritas/
     └── src/
         ├── controllers/              # auth, certificate, verify controllers
         ├── middleware/               # JWT auth & multer memory upload
-        ├── models/                   # Issuer & Certificate Mongoose schemas
+        ├── models/                   # Issuer, Certificate & VerificationLog schemas
         ├── routes/                   # Express route definitions
         ├── services/                 # Business logic & in-memory issuance
         └── utils/
-            ├── hash.js               # SHA-256 buffer hashing
-            └── pdfGenerator.js       # A4 Landscape Printable Classic PDF builder
+            ├── certUtils.js          # SHA-256 hashing & ID/QR helpers
+            ├── pdfGenerator.js       # A4 Landscape Printable Classic PDF builder
+            └── seed.js               # Demo issuer & sample certificates seeder
 ```
 
 ---
@@ -153,7 +155,7 @@ Veritas/
 
 ### 1. Clone the Repository
 ```bash
-git clone [https://github.com/Krish-y25/Veritas.git](https://github.com/Krish-y25/Veritas.git)
+git clone https://github.com/kryshhy/Veritas.git
 cd Veritas
 ```
 
@@ -166,17 +168,16 @@ npm install
 Create a `.env` file inside `/server`:
 ```env
 PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/veritas
+MONGODB_URI=mongodb://127.0.0.1:27017/veritas
 JWT_SECRET=your_super_secret_jwt_key
 CLIENT_URL=http://localhost:5173
 ```
 
-Make sure the institution crest exists at `server/assets/bmsce-logo.png`, then start the backend:
+Seed the demo issuer and sample certificates, then start the backend (port `5000`):
 ```bash
+npm run seed
 npm run dev
 ```
-
-*(If your repository includes a seed script for the demo issuer account, run it once before logging in—for example `npm run seed`.)*
 
 ### 3. Configure & Run the Client
 Open a second terminal:
@@ -187,7 +188,7 @@ npm install
 
 Create a `.env` file inside `/client` (if using a custom API base URL):
 ```env
-VITE_API_URL=http://localhost:5000
+VITE_API_URL=http://localhost:5000/api
 ```
 
 Start the Vite dev server:
