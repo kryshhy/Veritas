@@ -7,12 +7,12 @@ const CREATORS = [
   {
     name: 'Krish Yadav',
     initials: 'KY',
-    avatar: 'https://github.com/Krish-y25.png?size=240',
+    avatar: 'https://github.com/kryshhy.png?size=240',
     role: 'CO-CREATOR · FULL-STACK DEVELOPER',
     description:
       'Undergraduate in IoT & Cyber Security at B.M.S. College of Engineering. Focused on full-stack systems and clean security-first web architecture.',
-    githubUrl: 'https://github.com/Krish-y25',
-    handle: '@Krish-y25',
+    githubUrl: 'https://github.com/kryshhy',
+    handle: '@kryshhy',
   },
   {
     name: 'Abhinav Singh',
